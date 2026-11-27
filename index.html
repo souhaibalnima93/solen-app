@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#22303a">
+<title>Solen - سولين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#22303a;--alu:#dfe5e9;--alu2:#eef1f3;--white:#fff;--steel:#2f6f8f;--steel-d:#245770;--red:#b3392f;--line:#c4ced5}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Tajawal,system-ui,sans-serif;background:var(--alu2);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+.hd{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+.hd b{font-size:20px;font-weight:800;letter-spacing:.5px}
+.hd .sp{flex:1}
+.logo{width:28px;height:28px}
+.tabs{display:flex;background:var(--alu);border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:4}
+.tabs button{flex:1;padding:12px 6px;background:none;border:0;border-bottom:3px solid transparent;font-weight:500;cursor:pointer}
+.tabs button.on{border-color:var(--steel);font-weight:800;color:var(--steel-d)}
+.wrap{padding:14px;max-width:760px;margin:auto}
+.btn{background:var(--steel);color:#fff;border:0;border-radius:6px;padding:11px 16px;font-weight:700;cursor:pointer}
+.btn:active{background:var(--steel-d)}
+.btn.ghost{background:none;color:#fff;border:1px solid #ffffff66;padding:6px 12px;font-weight:500}
+.btn.sm{padding:7px 12px;font-size:14px}
+.btn.red{background:var(--red)}
+.btn.line{background:none;color:var(--ink);border:1px solid var(--ink)}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:4px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--steel);outline-offset:1px}
+label{display:block;font-size:14px;margin-top:12px;font-weight:500}
+.card{background:#fff;border:2px solid var(--ink);border-radius:4px;padding:3px;margin-bottom:12px}
+.card>.in{border:1px solid var(--line);padding:12px}
+.card img{width:100%;max-height:200px;object-fit:cover;display:block;margin-bottom:10px;background:var(--alu)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .sp{flex:1}
+.name{font-size:18px;font-weight:800}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;background:var(--alu);border-radius:3px}
+.price{font-size:20px;font-weight:800;color:var(--steel-d)}
+.muted{color:#5d6b75;font-size:14px}
+.login{max-width:400px;margin:0 auto;padding:calc(36px + env(safe-area-inset-top)) 18px 30px}
+.login h1{font-size:34px;font-weight:800;text-align:center}
+.login p.sub{text-align:center;margin:4px 0 22px;color:#5d6b75}
+.seg{display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:6px}
+.seg button{flex:1;padding:10px;background:#fff;border:0;cursor:pointer;font-weight:500}
+.seg button.on{background:var(--ink);color:#fff;font-weight:700}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;z-index:20;max-width:90%}
+.empty{text-align:center;padding:40px 10px;color:#5d6b75}
+h2{font-size:18px;margin-bottom:6px}
+@media (prefers-reduced-motion:no-preference){.toast{animation:in .2s}}
+@keyframes in{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty">جاري التحميل...</div></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot,serverTimestamp,query,orderBy} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB-VnUyRNIKpRFSN5yMmUPqvf-R-gH9u04",
+  authDomain:"solen-company.firebaseapp.com",
+  projectId:"solen-company",
+  storageBucket:"solen-company.firebasestorage.app",
+  messagingSenderId:"21804827585",
+  appId:"1:21804827585:web:56037eeaa78acc36c26540"
+});
+const auth=getAuth(app), db=getFirestore(app);
+const ADMIN_EMAIL="07740941236@solen.app";
+
+const S={user:null,admin:false,products:[],users:[],view:"shop",q:"",cat:"",mode:"login",unsub:[]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>Number(n||0).toLocaleString("en");
+const arDigits=s=>s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const toEmail=v=>{v=arDigits(v).trim().toLowerCase();if(v.includes("@"))return v;return v.replace(/\D/g,"")+"@solen.app"};
+const CATS=["ألمنيوم","PVC","أبواب","شبابيك","ملحقات"];
+
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+const errMsg=e=>({
+  "auth/invalid-credential":"الرقم أو كلمة المرور غير صحيحة",
+  "auth/user-not-found":"لا يوجد حساب بهذا الرقم",
+  "auth/wrong-password":"كلمة المرور غير صحيحة",
+  "auth/email-already-in-use":"هذا الرقم مسجّل من قبل، سجّل الدخول",
+  "auth/weak-password":"كلمة المرور قصيرة، استخدم 6 أحرف على الأقل",
+  "auth/invalid-email":"الرقم أو البريد غير صالح",
+  "auth/network-request-failed":"لا يوجد اتصال بالإنترنت",
+  "permission-denied":"ليست لديك صلاحية لهذا الإجراء"
+}[e.code]||("حدث خطأ: "+(e.code||e.message)));
+
+const LOGO='<svg class="logo" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="2" width="24" height="24"/><line x1="14" y1="2" x2="14" y2="26"/><line x1="2" y1="14" x2="26" y2="14"/></svg>';
+
+/* ---------- الدخول ---------- */
+function renderLogin(){
+  const reg=S.mode==="register";
+  $("#app").innerHTML=`<div class="login">
+   <h1>Solen</h1><p class="sub">سولين للألمنيوم وPVC، أبواب وشبابيك</p>
+   <div class="seg"><button class="${reg?"":"on"}" onclick="setMode('login')">تسجيل الدخول</button><button class="${reg?"on":""}" onclick="setMode('register')">حساب جديد</button></div>
+   ${reg?`<label>الاسم<input id="rn" autocomplete="name"></label><label>العنوان<input id="ra" autocomplete="street-address"></label>`:""}
+   <label>رقم الهاتف أو البريد الإلكتروني<input id="id" inputmode="email" autocomplete="username" autocapitalize="off"></label>
+   <label>كلمة المرور<input id="pw" type="password" autocomplete="${reg?"new-password":"current-password"}"></label>
+   <button class="btn" style="width:100%;margin-top:18px" id="go" onclick="${reg?"doRegister()":"doLogin()"}">${reg?"إنشاء الحساب":"دخول"}</button>
+  </div>`;
+}
+window.setMode=m=>{S.mode=m;renderLogin()};
+window.doLogin=async()=>{
+  const id=$("#id").value,pw=$("#pw").value;
+  if(!id||!pw)return toast("أدخل الرقم وكلمة المرور");
+  $("#go").disabled=true;
+  try{await signInWithEmailAndPassword(auth,toEmail(id),pw)}catch(e){toast(errMsg(e));$("#go").disabled=false}
+};
+window.doRegister=async()=>{
+  const id=$("#id").value,pw=$("#pw").value,name=$("#rn").value.trim(),addr=$("#ra").value.trim();
+  if(!id||!pw||!name)return toast("أدخل الاسم والرقم وكلمة المرور");
+  $("#go").disabled=true;
+  try{
+    const email=toEmail(id);
+    const c=await createUserWithEmailAndPassword(auth,email,pw);
+    const isPhone=!id.includes("@");
+    await setDoc(doc(db,"users",c.user.uid),{name,address:addr,phone:isPhone?email.split("@")[0]:"",email,role:"customer",createdAt:serverTimestamp()});
+  }catch(e){toast(errMsg(e));$("#go").disabled=false}
+};
+window.doLogout=()=>signOut(auth);
+
+/* ---------- الواجهة الرئيسية ---------- */
+function renderMain(){
+  const tabs=S.admin?[["shop","المنتجات"],["manage","إدارة المنتجات"],["customers","الزبائن"]]:[["shop","المنتجات"]];
+  $("#app").innerHTML=`<div class="hd">${LOGO}<b>Solen</b><span class="sp"></span><span class="muted" style="color:#cfd8de">${S.admin?"المدير":""}</span><button class="btn ghost" onclick="doLogout()">خروج</button></div>
+  ${tabs.length>1?`<div class="tabs">${tabs.map(([k,t])=>`<button class="${S.view===k?"on":""}" onclick="setView('${k}')">${t}</button>`).join("")}</div>`:""}
+  <div class="wrap" id="body"></div>`;
+  renderBody();
+}
+window.setView=v=>{S.view=v;renderMain()};
+
+function renderBody(){
+  const b=$("#body");if(!b)return;
+  if(S.view==="shop")b.innerHTML=shopHTML();
+  else if(S.view==="manage"&&S.admin)b.innerHTML=manageHTML();
+  else if(S.view==="customers"&&S.admin)b.innerHTML=customersHTML();
+}
+
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return S.products.filter(p=>(!S.cat||p.category===S.cat)&&(!q||(p.name+" "+(p.desc||"")+" "+(p.spec||"")).toLowerCase().includes(q)));
+}
+function productCard(p,adm){
+  return `<div class="card"><div class="in">
+   ${p.img?`<img src="${esc(p.img)}" alt="" loading="lazy" onerror="this.remove()">`:""}
+   <div class="row"><span class="name">${esc(p.name)}</span><span class="sp"></span><span class="tag">${esc(p.category||"")}</span></div>
+   ${p.spec?`<div class="muted" style="margin-top:4px">${esc(p.spec)}</div>`:""}
+   ${p.desc?`<p style="margin-top:6px">${esc(p.desc)}</p>`:""}
+   <div class="row" style="margin-top:10px"><span class="price">${num(p.price)} د.ع</span>${p.unit?`<span class="muted">/ ${esc(p.unit)}</span>`:""}<span class="sp"></span>
+   ${adm?`<button class="btn sm line" onclick="editPrice('${p.id}')">تعديل السعر</button><button class="btn sm red" onclick="delP('${p.id}')">حذف</button>`:""}</div>
+  </div></div>`;
+}
+function shopHTML(){
+  const list=filtered();
+  return `<input id="q" placeholder="ابحث عن منتج..." value="${esc(S.q)}" oninput="setQ(this.value)" style="margin:0 0 8px">
+   <select onchange="setCat(this.value)" style="margin:0 0 14px"><option value="">كل الأقسام</option>${CATS.map(c=>`<option ${S.cat===c?"selected":""}>${c}</option>`).join("")}</select>
+   ${list.length?list.map(p=>productCard(p,false)).join(""):`<div class="empty">${S.products.length?"لا توجد نتائج":"لا توجد منتجات بعد"}</div>`}`;
+}
+let qT;
+window.setQ=v=>{S.q=v;clearTimeout(qT);qT=setTimeout(()=>{const pos=v.length;renderBody();const i=$("#q");if(i){i.focus();i.setSelectionRange(pos,pos)}},250)};
+window.setCat=v=>{S.cat=v;renderBody()};
+
+/* ---------- المدير ---------- */
+function manageHTML(){
+  return `<div class="card"><div class="in"><h2>إضافة منتج</h2>
+   <label>اسم المنتج<input id="pn"></label>
+   <label>القسم<select id="pc">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></label>
+   <label>السعر (دينار عراقي)<input id="pp" inputmode="decimal"></label>
+   <label>الوحدة (متر، قطعة...)<input id="pu" value="قطعة"></label>
+   <label>المواصفات (المقاس، اللون، السماكة)<input id="ps"></label>
+   <label>الوصف<textarea id="pd" rows="2"></textarea></label>
+   <label>رابط الصورة (اختياري)<input id="pi" inputmode="url" autocapitalize="off"></label>
+   <button class="btn" style="width:100%;margin-top:14px" onclick="addP()">إضافة المنتج</button></div></div>
+   <h2 style="margin-top:18px">المنتجات (${S.products.length})</h2>
+   ${S.products.length?S.products.map(p=>productCard(p,true)).join(""):`<div class="empty">أضف أول منتج من النموذج أعلاه</div>`}`;
+}
+window.addP=async()=>{
+  const g=i=>$(i).value.trim();
+  const name=g("#pn"),priceTxt=arDigits(g("#pp")).replace(/,/g,"");
+  if(!name||priceTxt===""||isNaN(+priceTxt))return toast("أدخل الاسم والسعر");
+  try{
+    await addDoc(collection(db,"products"),{name,category:g("#pc"),price:+priceTxt,unit:g("#pu"),spec:g("#ps"),desc:g("#pd"),img:g("#pi"),createdAt:serverTimestamp()});
+    toast("تمت إضافة المنتج");
+    ["#pn","#pp","#ps","#pd","#pi"].forEach(i=>$(i).value="");
+  }catch(e){toast(errMsg(e))}
+};
+window.editPrice=async id=>{
+  const p=S.products.find(x=>x.id===id);if(!p)return;
+  const v=prompt("السعر الجديد لـ "+p.name,p.price);if(v===null)return;
+  const n=+arDigits(v).replace(/,/g,"");
+  if(v.trim()===""||isNaN(n)||n<0)return toast("سعر غير صالح");
+  try{await updateDoc(doc(db,"products",id),{price:n});toast("تم تعديل السعر")}catch(e){toast(errMsg(e))}
+};
+window.delP=async id=>{
+  const p=S.products.find(x=>x.id===id);
+  if(!p||!confirm("حذف المنتج: "+p.name+"؟"))return;
+  try{await deleteDoc(doc(db,"products",id));toast("تم الحذف")}catch(e){toast(errMsg(e))}
+};
+function customersHTML(){
+  const u=S.users.filter(x=>x.role!=="admin"&&x.email!==ADMIN_EMAIL);
+  return `<h2>الزبائن (${u.length})</h2>`+(u.length?u.map(x=>`<div class="card"><div class="in">
+    <div class="name">${esc(x.name||"بدون اسم")}</div>
+    <div class="muted" style="margin-top:4px">${x.phone?"هاتف: <a href='tel:"+esc(x.phone)+"'>"+esc(x.phone)+"</a>":"بريد: "+esc(x.email)}</div>
+    ${x.address?`<div style="margin-top:4px">العنوان: ${esc(x.address)}</div>`:""}
+  </div></div>`).join(""):`<div class="empty">لا يوجد زبائن مسجّلون بعد</div>`);
+}
+
+/* ---------- الاشتراك اللحظي ---------- */
+function stopAll(){S.unsub.forEach(f=>f());S.unsub=[]}
+onAuthStateChanged(auth,async user=>{
+  stopAll();S.user=user;
+  if(!user){S.admin=false;S.products=[];S.users=[];S.view="shop";return renderLogin()}
+  S.admin=(user.email||"").toLowerCase()===ADMIN_EMAIL;
+  if(S.admin){
+    try{const r=await getDoc(doc(db,"users",user.uid));
+      if(!r.exists())await setDoc(doc(db,"users",user.uid),{name:"المدير",phone:"07740941236",email:ADMIN_EMAIL,role:"admin",createdAt:serverTimestamp()})}catch(e){}
+  }
+  S.unsub.push(onSnapshot(query(collection(db,"products"),orderBy("createdAt","desc")),
+    s=>{S.products=s.docs.map(d=>({id:d.id,...d.data()}));renderBody()},
+    e=>toast(errMsg(e))));
+  if(S.admin)S.unsub.push(onSnapshot(collection(db,"users"),
+    s=>{S.users=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==="customers")renderBody()},
+    e=>toast(errMsg(e))));
+  renderMain();
+});
+</script>
+</body>
+</html>
